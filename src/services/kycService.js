@@ -81,6 +81,7 @@ export const kycService = {
         aadharVerified: !!kycData.aadharData.verified,
         detailsFetched: !!kycData.userDetails.data,
         selfieVerified: !!kycData.selfieResult?.matched,
+        withSelfie: kycData.withSelfie,
         timestamp: new Date().toISOString(),
         ...kycData
       };

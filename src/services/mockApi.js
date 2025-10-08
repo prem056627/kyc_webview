@@ -136,15 +136,21 @@ export const mockApiService = {
     console.log('📄 Mock API: Submitting KYC data...', kycData);
     await delay(1200); // Simulate submission delay
     
-    // Calculate KYC score based on completion
+    // Calculate KYC score based on completion and selfie status
     let score = 60; // Base score
     
     if (kycData.aadharVerified) score += 20;
     if (kycData.detailsFetched) score += 10;
-    if (kycData.selfieVerified) score += 10;
     
-    // Simulate random variation
-    score += Math.floor(Math.random() * 10) - 5;
+    // Score based on selfie usage
+    if (kycData.withSelfie && kycData.selfieVerified) {
+      score = 95; // High score with successful selfie verification
+    } else if (kycData.withSelfie === false) {
+      score = 75; // Lower score without selfie
+    } else if (kycData.selfieVerified) {
+      score += 10; // Add points for selfie if withSelfie status unknown
+    }
+    
     score = Math.min(100, Math.max(50, score)); // Keep between 50-100
     
     return {

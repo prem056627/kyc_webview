@@ -101,6 +101,7 @@ function App() {
           <CompletionScreen
             onContinue={handleCompletion}
             kycData={flowData}
+            withSelfie={flowData.withSelfie}
           />
         );
       default:

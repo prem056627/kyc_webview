@@ -174,35 +174,19 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
 
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="text-center">
-            <div className="relative w-20 h-20 mx-auto mb-6">
-              <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
-              <div className="absolute inset-0 border-4 border-primary rounded-full border-t-transparent animate-spin"></div>
-              <div className="absolute inset-2 bg-primary rounded-full opacity-20 animate-pulse"></div>
+            <div className="loading-spinner">
+              <div className="spinner-bg"></div>
+              <div className="spinner-primary"></div>
             </div>
             
             <h2 className="text-xl font-medium text-gray-900 mb-2">
-              Processing Selfie
+              Processing Verification
             </h2>
             <p className="text-gray-600 mb-4">
-              Please wait while we verify your identity...
+              Please wait while we complete your identity verification...
             </p>
 
-            <div className="max-w-xs mx-auto">
-              <div className="space-y-2 text-sm text-gray-500">
-                <div className="flex items-center">
-                  <div className="w-2 h-2 bg-primary rounded-full mr-3 animate-pulse"></div>
-                  <span>Analyzing facial features</span>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-2 h-2 bg-gray-300 rounded-full mr-3"></div>
-                  <span>Matching with Aadhaar photo</span>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-2 h-2 bg-gray-300 rounded-full mr-3"></div>
-                  <span>Generating verification score</span>
-                </div>
-              </div>
-            </div>
+      
           </div>
         </div>
       </motion.div>
