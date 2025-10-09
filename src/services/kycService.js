@@ -1,7 +1,7 @@
-// KYC Service - Business logic layer that uses the mock API
-// This layer can be easily updated to use real APIs without changing components
+// KYC Service - Business logic layer that uses the API client
+// This layer automatically switches between mock and real APIs based on config
 
-import mockApiService from './mockApi';
+import apiService from './apiClient';
 
 // Service to handle all KYC-related operations
 export const kycService = {
@@ -16,8 +16,8 @@ export const kycService = {
         throw new Error('Please provide Aadhaar number or upload image');
       }
       
-      // Call mock API
-      const result = await mockApiService.verifyAadhar(aadharData);
+      // Call API service
+      const result = await apiService.verifyAadhaar(aadharData);
       
       console.log('✅ KYC Service: Aadhaar verification successful', result);
       return result;
@@ -37,8 +37,8 @@ export const kycService = {
         throw new Error('Aadhaar number is required');
       }
       
-      // Call mock API to fetch details
-      const result = await mockApiService.fetchAadharDetails(aadharNumber);
+      // Call API service to fetch details
+      const result = await apiService.fetchUserDetails(aadharNumber);
       
       // console.log('✅ KYC Service: User details fetched successfully', result);
       return result;
@@ -54,8 +54,8 @@ export const kycService = {
     try {
       console.log('🔄 KYC Service: Processing selfie verification...');
       
-      // Call mock API for face matching
-      const result = await mockApiService.processSelfie(selfieData, userDetails);
+      // Call API service for face matching
+      const result = await apiService.verifySelfie(selfieData, userDetails);
       
       console.log('✅ KYC Service: Selfie processing completed', result);
       return result;
@@ -86,8 +86,8 @@ export const kycService = {
         ...kycData
       };
       
-      // Submit to mock API
-      const result = await mockApiService.submitKycData(submissionData);
+      // Submit to API service
+      const result = await apiService.submitKyc(submissionData);
       
       console.log('✅ KYC Service: KYC application submitted successfully', result);
       return result;
@@ -101,7 +101,7 @@ export const kycService = {
   // Utility: Get service status
   getServiceStatus: async () => {
     try {
-      return await mockApiService.getApiStatus();
+      return await apiService.getStatus();
     } catch (error) {
       console.error('❌ KYC Service: Failed to get service status', error);
       throw error;

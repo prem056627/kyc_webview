@@ -21,7 +21,7 @@ const Header = ({
       ) : (
         <div className="w-12" />
       )}
-      <h1 className="font-medium text-gray-900 text-xl absolute left-1/2 transform -translate-x-1/2">{title}</h1>
+      <h1 className="font-medium text-gray-900 text-xl ">{title}</h1>
       <div className="w-12" />
     </div>
   );

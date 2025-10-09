@@ -119,7 +119,7 @@ const AadharInputScreen = ({ onContinue, onBack }) => {
       exit={{ opacity: 0, y: -20 }}
       className="min-h-screen bg-white flex flex-col"
     >
-      <Header title="Aadhar Verification" onBack={onBack} />
+      <Header title="Aadhar Verification" showBackButton={false} onBack={onBack} />
 
       <div className="flex-1 overflow-y-auto p-6">
         <ProgressBar progress={progress} />

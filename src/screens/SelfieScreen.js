@@ -14,14 +14,32 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const streamRef = useRef(null);
   const [stream, setStream] = useState(null);
+  const mountedRef = useRef(true);
 
   const progress = kycFlow.getProgress();
+  
+  // Debug state changes
+  console.log('🔄 SelfieScreen render - states:', {
+    selfieCaptured,
+    cameraReady,
+    isProcessing,
+    cameraError
+  });
 
-  const startCamera = useCallback(async () => {
+  const startCamera = async () => {
     try {
+      if (!mountedRef.current) return;
+      
       setCameraError(null);
       setCameraReady(false);
+      
+      // Stop any existing stream first
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
       
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         video: { 
@@ -31,41 +49,110 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
         }
       });
       
+      if (!mountedRef.current) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      
+      streamRef.current = mediaStream;
       setStream(mediaStream);
       
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
+        
+        // Wait for video to be ready
         videoRef.current.onloadedmetadata = () => {
-          setCameraReady(true);
+          console.log('📹 Video metadata loaded, dimensions:', videoRef.current.videoWidth, 'x', videoRef.current.videoHeight);
+          if (mountedRef.current) {
+            setCameraReady(true);
+          }
         };
+        
+        // Ensure video plays
+        videoRef.current.play().catch(err => {
+          console.error('Error playing video:', err);
+        });
       }
     } catch (error) {
       console.error('Error accessing camera:', error);
-      setCameraError('Unable to access camera. Please check permissions and try again.');
+      if (mountedRef.current) {
+        setCameraError('Unable to access camera. Please check permissions and try again.');
+      }
     }
-  }, []);
+  };
 
-  const stopCamera = useCallback(() => {
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    if (mountedRef.current) {
       setStream(null);
       setCameraReady(false);
     }
-  }, [stream]);
+  };
 
-  const capturePhoto = () => {
+  const capturePhoto = async () => {
+    console.log('📷 capturePhoto called');
+    console.log('- videoRef.current:', !!videoRef.current);
+    console.log('- canvasRef.current:', !!canvasRef.current);
+    console.log('- cameraReady:', cameraReady);
+    
     if (videoRef.current && canvasRef.current && cameraReady) {
       const canvas = canvasRef.current;
       const video = videoRef.current;
       
+      console.log('📐 Video dimensions:', video.videoWidth, 'x', video.videoHeight);
+      console.log('📹 Video readyState:', video.readyState);
+      
+      // Set canvas dimensions to match video
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       
+      console.log('🖼️ Canvas dimensions set to:', canvas.width, 'x', canvas.height);
+      
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        setSelfieCaptured(true);
-        stopCamera();
+        try {
+          // Save the context state
+          ctx.save();
+          
+          // Mirror the image horizontally to match the video preview
+          ctx.translate(canvas.width, 0);
+          ctx.scale(-1, 1);
+          
+          // Draw the video frame to canvas
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          
+          // Restore the context state
+          ctx.restore();
+          
+          console.log('📸 Selfie captured successfully');
+          console.log('🎯 Setting selfieCaptured to true');
+          setSelfieCaptured(true);
+          stopCamera();
+          
+          // Auto-proceed to process the selfie
+          setTimeout(() => {
+            console.log('⏱️ Auto-processing selfie after delay');
+            processSelfie();
+          }, 500); // Small delay for user to see the captured image
+        } catch (error) {
+          console.error('❌ Error drawing to canvas:', error);
+        }
+      } else {
+        console.error('❌ Could not get canvas context');
+      }
+    } else {
+      console.log('❌ Cannot capture - missing requirements');
+      console.log('- videoRef.current:', !!videoRef.current);
+      console.log('- canvasRef.current:', !!canvasRef.current);
+      console.log('- cameraReady:', cameraReady);
+      
+      if (videoRef.current) {
+        console.log('- video.readyState:', videoRef.current.readyState);
+        console.log('- video.videoWidth:', videoRef.current.videoWidth);
+        console.log('- video.videoHeight:', videoRef.current.videoHeight);
       }
     }
   };
@@ -80,6 +167,10 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
   };
 
   const processSelfie = async () => {
+    console.log('🚀 processSelfie called');
+    console.log('- selfieCaptured:', selfieCaptured);
+    console.log('- canvasRef.current:', !!canvasRef.current);
+    
     setIsProcessing(true);
 
     try {
@@ -157,9 +248,20 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
   };
 
   useEffect(() => {
-    startCamera();
-    return () => stopCamera();
-  }, [startCamera, stopCamera]);
+    mountedRef.current = true;
+    
+    if (!selfieCaptured) {
+      startCamera();
+    }
+    
+    return () => {
+      mountedRef.current = false;
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
 
   // Processing state
   if (isProcessing) {
@@ -216,8 +318,15 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
 
         <div className="relative mb-6">
           <div className="aspect-square bg-gray-100 rounded-xl overflow-hidden relative">
+            {/* Always render canvas but hide it when not captured */}
+            <canvas
+              ref={canvasRef}
+              className="w-full h-full object-cover absolute inset-0"
+              style={{ display: selfieCaptured ? 'block' : 'none' }}
+            />
+            
             {cameraError ? (
-              <div className="w-full h-full flex items-center justify-center bg-gray-100">
+              <div style={{height:'400px'}} className="w-full h-[400px] flex items-center justify-center bg-gray-100">
                 <div className="text-center p-6">
                   <AlertCircle size={48} color="#ef4444" style={{ margin: '0 auto 16px auto' }} />
                   <p className="text-gray-600 text-sm mb-4">{cameraError}</p>
@@ -260,17 +369,11 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
                   </div>
                 )}
               </>
-            ) : selfieCaptured ? (
-              <canvas
-                ref={canvasRef}
-                className="w-full h-full object-cover"
-                style={{ transform: 'scaleX(-1)' }}
-              />
-            ) : (
+            ) : isRetaking ? (
               <div className="w-full h-full flex items-center justify-center bg-gray-200">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
               </div>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -295,7 +398,13 @@ const SelfieScreen = ({ onContinue, onBack, userDetails }) => {
           {!selfieCaptured && !cameraError ? (
             <>
               <Button
-                onClick={capturePhoto}
+                onClick={() => {
+                  console.log('🔘 Capture button clicked');
+                  console.log('- Current state - cameraReady:', cameraReady);
+                  console.log('- Current state - selfieCaptured:', selfieCaptured);
+                  console.log('- Current state - isProcessing:', isProcessing);
+                  capturePhoto();
+                }}
                 disabled={!cameraReady}
                 className="w-full"
                 icon={Camera}
